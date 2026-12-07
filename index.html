@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Oral Atlas — a 3D guide to your teeth</title>
+<meta name="description" content="Explore a 3D model of the human mouth, from baby teeth to wisdom teeth, and learn how to care for them." />
+<script>
+  (() => {
+    const p = new URLSearchParams(location.search);
+    if (p.get('v') !== '8') {
+      p.set('v', '8');
+      location.replace(location.pathname + '?' + p.toString());
+    }
+  })();
+</script>
+<link rel="stylesheet" href="./css/style.css?v=8" />
+<script type="importmap">
+  { "imports": { "three": "./vendor/three.module.js?v=8" } }
+</script>
+
+</head>
+<body>
+
+<div class="reveal" id="reveal" aria-hidden="true"></div>
+<canvas id="scene" aria-label="Interactive 3D model of the mouth"></canvas>
+
+<header class="topbar">
+  <a class="brand" href="./" id="homeBtn" title="Home — reset the atlas">
+    <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <path d="M9.4 3.7c2.1-.9 4.3.5 6.6.5s4.5-1.4 6.6-.5c3.2 1.4 4.6 6 3.4 10.1-.8 2.7-.9 4.5-1.9 8.4-.5 2-1 4.3-2.4 4.3-1.7 0-1.9-3.2-2.3-5.6-.3-1.9-.8-3.1-1.7-3.1h-1.5c-.9 0-1.4 1.2-1.7 3.1-.4 2.4-.6 5.6-2.3 5.6-1.4 0-1.9-2.3-2.4-4.3-1-3.9-1.1-5.7-1.9-8.4C5 10 6.2 5.1 9.4 3.7Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <h1>Oral Atlas</h1>
+      <p>A 3D field guide to your teeth · v8</p>
+    </div>
+  </a>
+</header>
+
+<div class="hint" id="hint">Drag to orbit <span>·</span> Click a tooth</div>
+
+<aside class="topics" id="topics" aria-label="Learn about">
+  <button class="topic-btn active" id="exploreBtn" data-topic="explore" aria-pressed="true">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.6 12S6.1 6.4 12 6.4 21.4 12 21.4 12 17.9 17.6 12 17.6 2.6 12 2.6 12Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.7" stroke="currentColor" stroke-width="1.6"/></svg>
+    <span>Explore</span>
+  </button>
+  <button class="topic-btn" id="careBtn" data-topic="care" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.2A4.2 4.2 0 0 1 12 8a4.2 4.2 0 0 1 7 2.8C19 15.6 12 20 12 20Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    <span>Care</span>
+  </button>
+  <button class="topic-btn" id="anatomyBtn" data-topic="anatomy" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 3.5c2 0 2.6 1.4 4 1.4s2-1.4 4-1.4c2.6 0 4 3 4 6.2 0 5.7-3.4 10.8-5.2 10.8-1.1 0-1.3-2.1-1.6-4.2-.2-1.3-.4-2.3-1.2-2.3s-1 1-1.2 2.3c-.3 2.1-.5 4.2-1.6 4.2C8 20.5 4 15.4 4 9.7 4 6.5 5.4 3.5 8 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    <span>Anatomy</span>
+  </button>
+  <button class="topic-btn" id="decayBtn" data-topic="decay" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 3.5c2 0 2.6 1.4 4 1.4s2-1.4 4-1.4c2.6 0 4 3 4 6.2 0 5.7-3.4 10.8-5.2 10.8-1.1 0-1.3-2.1-1.6-4.2-.2-1.3-.4-2.3-1.2-2.3s-1 1-1.2 2.3c-.3 2.1-.5 4.2-1.6 4.2C8 20.5 4 15.4 4 9.7 4 6.5 5.4 3.5 8 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="14.8" cy="9.4" r="1.7" fill="currentColor"/></svg>
+    <span>Decay</span>
+  </button>
+  <button class="topic-btn" id="gumsBtn" data-topic="gums" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12.5c1.8-3.2 3.6-3.2 5.4 0s3.6 3.2 5.4 0 3.6-3.2 5.4 0 1.8 3.2 1.8 3.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M6 18.5h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="1 3"/></svg>
+    <span>Gums</span>
+  </button>
+  <button class="topic-btn" id="wisdomBtn" data-topic="wisdom" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.2 21 19H3L12 3.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9v4.2M12 16.2v.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    <span>Wisdom</span>
+  </button>
+  <div class="topic-sep" aria-hidden="true"></div>
+  <button class="topic-btn topic-mini" id="resetBtn" title="Reset view" aria-label="Reset view">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10a8 8 0 1 1 .8 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M4 4v6h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Reset</span>
+  </button>
+  <button class="topic-btn topic-mini" id="spinBtn" title="Auto-rotate" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><ellipse cx="12" cy="12" rx="8" ry="3.4" stroke="currentColor" stroke-width="1.6"/><path d="M6.2 17.8c1.8 1.6 6.7 1.1 10.6-1.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2 3"/><path d="m5 15 1.2 2.8 3-.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Spin</span>
+  </button>
+</aside>
+
+<aside class="panel" id="infoPanel">
+  <div class="panel-top">
+    <span class="eyebrow" id="panelEyebrow">Dentition overview</span>
+    <button class="icon-btn" id="closePanel" title="Hide panel" aria-label="Hide panel">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="panel-scroll" id="panelBody"></div>
+</aside>
+
+<aside class="panel care-panel" id="carePanel" hidden>
+  <div class="panel-top">
+    <span class="eyebrow">Care guide</span>
+    <button class="icon-btn" id="closeCare" title="Close" aria-label="Close care guide">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="care-tabs" role="tablist">
+    <button class="care-tab active" data-tab="brush">Brush</button>
+    <button class="care-tab" data-tab="floss">Floss</button>
+    <button class="care-tab" data-tab="daily">Daily</button>
+    <button class="care-tab" data-tab="dentist">Dentist</button>
+  </div>
+  <div class="panel-scroll" id="careBody"></div>
+</aside>
+
+<aside class="panel decay-panel" id="decayCard" hidden>
+  <div class="panel-top">
+    <span class="eyebrow">Plaque &amp; decay</span>
+    <div class="panel-top-actions">
+      <span class="tag">Demo</span>
+      <button class="icon-btn" id="closeDecay" title="Close" aria-label="Close decay panel">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="panel-scroll">
+    <p class="decay-desc" id="decayDesc"></p>
+    <p class="decay-tooth" id="decayTooth">No tooth selected</p>
+    <div class="stage-row" id="stageRow">
+      <button data-stage="0" class="stage-dot">Healthy</button>
+      <button data-stage="1" class="stage-dot active">White spot</button>
+      <button data-stage="2" class="stage-dot">Cavity</button>
+      <button data-stage="3" class="stage-dot">Pulp</button>
+    </div>
+    <p class="decay-note">Click a tooth. In Cavity or Pulp, use ← → to move the lesion between three common areas.</p>
+  </div>
+</aside>
+
+<section class="timeline" id="timeline">
+  <button class="play-btn" id="playBtn" title="Play development" aria-label="Play development">
+    <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+    <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM14 5h3v14h-3z" fill="currentColor"/></svg>
+  </button>
+  <div class="age-box">
+    <div class="age-line"><span id="ageValue">9</span><span class="age-unit" id="ageUnit">yrs</span></div>
+    <div class="age-stage" id="ageStage">Mixed dentition</div>
+  </div>
+  <div class="track-wrap">
+    <div class="track-labels">
+      <span>Birth</span><span class="tl-mid">Mixed dentition</span><span>Adult</span>
+    </div>
+    <input type="range" id="ageRange" min="0" max="21" step="0.02" value="9.5" aria-label="Age in years" />
+    <div class="track-marks">
+      <span data-age="0.6" style="left:2.9%">First tooth</span>
+      <span data-age="6.2" style="left:29.5%">First adult molars</span>
+      <span data-age="18" style="left:85.7%">Wisdom</span>
+    </div>
+  </div>
+  <div class="counts">
+    <div><b id="babyCount">12</b><span>baby teeth</span></div>
+    <div><b id="adultCount">12</b><span>adult teeth</span></div>
+  </div>
+  <div class="presets">
+    <button data-age="2.8">Baby</button>
+    <button data-age="9">Mixed</button>
+    <button data-age="16">Adult</button>
+  </div>
+</section>
+
+<div class="hover-tip" id="hoverTip" hidden></div>
+
+<div class="modal" id="anatomyModal" hidden>
+  <div class="modal-card">
+    <button class="modal-close" id="closeAnatomy" aria-label="Close anatomy">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    </button>
+    <div class="anatomy-stage">
+      <canvas id="anatomyCanvas"></canvas>
+      <span class="canvas-hint">Drag to rotate</span>
+    </div>
+    <div class="anatomy-copy">
+      <span class="eyebrow">Cross-section</span>
+      <div class="anatomy-modes" role="group" aria-label="Section view">
+        <button class="anatomy-mode active" data-mode="side" aria-pressed="true">Side cut</button>
+        <button class="anatomy-mode" data-mode="top" aria-pressed="false">Top slice</button>
+      </div>
+      <h2 id="anatomyTitle">Inside a tooth</h2>
+      <p class="lead" id="anatomyLead">An incisor cut in half, from crown to root. Select a layer to see what it does.</p>
+      <div class="layer-list" id="layerList"></div>
+      <div class="layer-detail" id="layerDetail"></div>
+      <p class="micro">Not to scale. Enamel is drawn thicker than life so the layers are easy to see.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<footer class="footnote">Dental cutaway · educational only. If something hurts, see a dentist.</footer>
+
+<script type="module" src="./js/main.js?v=8"></script>
+</body>
+</html>
