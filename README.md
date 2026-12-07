@@ -12,6 +12,14 @@ the enamel at the sides, so it never projects in front of the teeth. The decay
 lesson steps through three common cavity sites with the arrow keys, and the gum
 lesson renders gingivitis, periodontitis and canker sores as soft-tissue lesions.
 
+## Share
+
+- Permanent site: <https://seanmckay09-design.github.io/oral-atlas/>
+- Source: <https://github.com/seanmckay09-design/oral-atlas>
+
+Updates are published by committing and pushing to `main`; GitHub Pages rebuilds
+the site automatically.
+
 ## Run
 
 ```sh
