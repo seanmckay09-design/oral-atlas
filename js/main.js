@@ -1,6 +1,9 @@
-import { createOralScene } from './scene.js?v=8';
-import { TYPE_INFO, QUADRANT_LABEL, PERMANENT_TEETH, toothNumber } from './data.js?v=8';
-import { initAnatomy } from './anatomy.js?v=8';
+import { createOralScene } from './scene.js?v=9';
+import { TYPE_INFO, QUADRANT_LABEL, PERMANENT_TEETH, toothNumber } from './data.js?v=9';
+import { initAnatomy } from './anatomy.js?v=9';
+
+const EMBED = new URLSearchParams(location.search).get('embed') === '1';
+if (EMBED) document.body.classList.add('embed');
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('#scene');
@@ -25,7 +28,7 @@ if (homeBtn) {
   homeBtn.addEventListener('click', (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
-    window.location.assign(window.location.pathname + '?v=8');
+    window.location.assign(window.location.pathname + '?v=9');
   });
 }
 
@@ -357,7 +360,7 @@ function gumLabel(hit) {
 function applyGum() {
   const hit = gumHit || scene.defaultGumPoint();
   if (!hit) return;
-  scene.showGumCondition(gumCondition, hit.point, hit.normal);
+  scene.showGumCondition(gumCondition, hit.point, hit.normal, hit.gum || hit.arch);
 }
 
 function renderGumPanel() {
@@ -713,6 +716,8 @@ if (qa.get('demo') === 'care') {
     if (demoTooth) scene.select(demoTooth, true);
   }
 } else if (qa.get('demo') === 'gums') {
+  const cond = qa.get('condition');
+  if (cond && ['gingivitis', 'periodontitis', 'canker', 'healthy'].includes(cond)) gumCondition = cond;
   setMode('gums');
 } else if (qa.get('demo') === 'wisdom') {
   setMode('wisdom');

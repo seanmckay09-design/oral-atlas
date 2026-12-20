@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { OrbitControls } from '../vendor/OrbitControls.js?v=8';
-import { createAnatomyTooth, createAnatomySlice } from './geometry.js?v=8';
-import { PERMANENT_TEETH } from './data.js?v=8';
+import { OrbitControls } from '../vendor/OrbitControls.js?v=9';
+import { createAnatomyTooth, createAnatomySlice } from './geometry.js?v=9';
+import { PERMANENT_TEETH } from './data.js?v=9';
 
 export const ANATOMY_LAYERS = [
   {

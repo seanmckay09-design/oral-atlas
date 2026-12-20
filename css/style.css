@@ -932,3 +932,27 @@ input[type="range"]::-moz-range-track { height: 4px; border-radius: 4px; backgro
   from { opacity: 0; transform: scale(1.03); }
   to { opacity: 1; transform: scale(1); }
 }
+
+/* Embedded atlas used inside the learning guides. */
+body.embed {
+  background: #0b0a0b;
+  overflow: hidden;
+}
+body.embed .sidebar,
+body.embed .topics,
+body.embed .panel,
+body.embed .timeline,
+body.embed .brand,
+body.embed .topbar,
+body.embed .hint,
+body.embed .footnote,
+body.embed .toast,
+body.embed .hover-tip {
+  display: none !important;
+}
+body.embed #scene {
+  cursor: grab;
+}
+
+.footnote a { color: var(--mint, #2ec9a2); text-decoration: none; }
+.footnote a:hover { text-decoration: underline; }

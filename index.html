@@ -5,18 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Oral Atlas — a 3D guide to your teeth</title>
 <meta name="description" content="Explore a 3D model of the human mouth, from baby teeth to wisdom teeth, and learn how to care for them." />
+<link rel="canonical" href="https://seanmckay09-design.github.io/oral-atlas/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Oral Atlas" />
+<meta property="og:title" content="Oral Atlas — a 3D guide to your teeth" />
+<meta property="og:description" content="Explore a 3D model of the human mouth, from baby teeth to wisdom teeth, and learn how to care for them." />
+<meta property="og:url" content="https://seanmckay09-design.github.io/oral-atlas/" />
+<meta property="og:image" content="https://seanmckay09-design.github.io/oral-atlas/assets/share.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Oral Atlas — a 3D guide to your teeth" />
+<meta name="twitter:description" content="Explore a 3D model of the human mouth, from baby teeth to wisdom teeth, and learn how to care for them." />
+<meta name="twitter:image" content="https://seanmckay09-design.github.io/oral-atlas/assets/share.png" />
 <script>
   (() => {
     const p = new URLSearchParams(location.search);
-    if (p.get('v') !== '8') {
-      p.set('v', '8');
+    if (p.get('v') !== '9') {
+      p.set('v', '9');
       location.replace(location.pathname + '?' + p.toString());
     }
   })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=8" />
+<link rel="stylesheet" href="./css/style.css?v=9" />
 <script type="importmap">
-  { "imports": { "three": "./vendor/three.module.js?v=8" } }
+  { "imports": { "three": "./vendor/three.module.js?v=9" } }
 </script>
 
 </head>
@@ -32,7 +43,7 @@
     </svg>
     <div>
       <h1>Oral Atlas</h1>
-      <p>A 3D field guide to your teeth · v8</p>
+      <p>A 3D field guide to your teeth · v9</p>
     </div>
   </a>
 </header>
@@ -183,8 +194,9 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<footer class="footnote">Dental cutaway · educational only. If something hurts, see a dentist.</footer>
+<footer class="footnote">Dental cutaway · educational only. If something hurts, see a dentist. · <a href="./learn/">Guides</a></footer>
 
-<script type="module" src="./js/main.js?v=8"></script>
+<script src="./js/analytics.js?v=9"></script>
+<script type="module" src="./js/main.js?v=9"></script>
 </body>
 </html>

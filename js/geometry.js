@@ -39,11 +39,11 @@ export function archSample(arch, distance) {
 }
 
 /** Cumulative centres (cm from midline) for a list ordered front-to-back. */
-export function toothCentres(list) {
+export function toothCentres(list, spacing = 0.94) {
   let d = 0;
   return list.map((t) => {
     const c = d + t.width / 2;
-    d += t.width * 0.94;
+    d += t.width * spacing;
     return c;
   });
 }

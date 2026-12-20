@@ -12,6 +12,16 @@ the enamel at the sides, so it never projects in front of the teeth. The decay
 lesson steps through three common cavity sites with the arrow keys, and the gum
 lesson renders gingivitis, periodontitis and canker sores as soft-tissue lesions.
 
+## Growth
+
+- Five search-friendly guides live under `learn/`, each with a lazy-loaded 3D
+  embed of the relevant state.
+- `assets/share.png` is the 1200×630 Open Graph / Twitter card.
+- `sitemap.xml` and `robots.txt` cover the atlas and the guides.
+- Pageviews are collected by Counter.dev through `js/analytics.js`; embeds are
+  excluded. The account is `seanoralatlas` (credentials are kept outside this
+  repository).
+
 ## Share
 
 - Permanent site: <https://seanmckay09-design.github.io/oral-atlas/>
@@ -27,9 +37,9 @@ cd ~/workspace/oral-atlas
 python3 serve.py 4174
 ```
 
-Open <http://localhost:4174/?v=8>. `serve.py` sends no-store headers so the
+Open <http://localhost:4174/?v=9>. `serve.py` sends no-store headers so the
 browser never keeps an old build. The older `python3 -m http.server` also serves
-the files, but use the versioned `?v=8` URL after an update.
+the files, but use the versioned `?v=9` URL after an update.
 
 ## What is here
 
@@ -40,12 +50,16 @@ the files, but use the versioned `?v=8` URL after an update.
   the cutaway tooth
 - `js/mouth.js` — the scalloped gingival base, fitted per tooth, with
   interdental papillae
-- `js/lesions.js` — plaque, white-spot lesions, cavity/pulp meshes, and the gum lesions
+- `js/lesions.js` — plaque, white-spot lesions, and cavity/pulp meshes
 - `js/scene.js` — renderer, placement, age animation, picking, camera moves,
-  decay stages, and gum-condition overlays
+  decay stages, and surface-conforming gum lesions
 - `js/anatomy.js` — the layered side-cut and top-slice viewer
 - `js/main.js` — timeline playback, sidebar modes, care guide, timer, toasts
 - `css/style.css` — layout, type, and responsive rules
+- `css/learn.css` — the guide pages
+- `learn/` — five dental guides with embedded 3D states
+- `js/analytics.js` — privacy-friendly Counter.dev pageviews, skipped in embeds
+- `assets/share.png` — social share card
 - `serve.py` — cache-free local development server
 - `vendor/` — local Three.js and OrbitControls
 
@@ -56,6 +70,7 @@ the files, but use the versioned `?v=8` URL after an update.
 - `?demo=care|anatomy|decay|gums|wisdom&stage=0..3` — open a feature directly; in Cavity/Pulp use ← → to move the lesion
 - `?fdi=36&age=14` — select a tooth by FDI number
 - `?gums=0` or `?teeth=0` — hide layers for inspection
+- `?embed=1` — hide the atlas UI for an iframe or kiosk
 
 ## Note
 

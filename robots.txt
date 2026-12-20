@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://seanmckay09-design.github.io/oral-atlas/sitemap.xml

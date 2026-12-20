@@ -1,14 +1,27 @@
 import * as THREE from 'three';
-import { OrbitControls } from '../vendor/OrbitControls.js?v=8';
-import { createTooth, archSample, toothCentres } from './geometry.js?v=8';
-import { buildGums } from './mouth.js?v=8';
-import { createPlaqueBand, createWhiteSpot, createCavity, createGumLesion, lesionSites } from './lesions.js?v=8';
-import { PRIMARY_TEETH, PERMANENT_TEETH } from './data.js?v=8';
+import { OrbitControls } from '../vendor/OrbitControls.js?v=9';
+import { createTooth, archSample, toothCentres } from './geometry.js?v=9';
+import { buildGums } from './mouth.js?v=9';
+import { createPlaqueBand, createWhiteSpot, createCavity, lesionSites } from './lesions.js?v=9';
+import { PRIMARY_TEETH, PERMANENT_TEETH } from './data.js?v=9';
+
+const embedMode = new URLSearchParams(location.search).get('embed') === '1';
 
 const smooth = (a, b, x) => {
   const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
+
+// Tiny deterministic noise for organic lesion edges.
+const lfract = (n) => n - Math.floor(n);
+const lhash = (n) => lfract(Math.sin(n * 127.1 + 311.7) * 43758.5453);
+const lnoise = (x) => {
+  const i = Math.floor(x);
+  const f = x - i;
+  const u = f * f * (3 - 2 * f);
+  return lhash(i) * (1 - u) + lhash(i + 1) * u;
+};
+const fbm = (x) => lnoise(x) * 0.65 + lnoise(x * 2.13 + 5.2) * 0.35;
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -156,11 +169,12 @@ export function createOralScene(canvas, callbacks = {}) {
     const lowerList = (dentition === 'permanent' ? PERMANENT_TEETH : PRIMARY_TEETH)
       .filter((t) => t.arch === 'lower' && t.side === 'left')
       .sort((a, b) => a.index - b.index);
-    centres[dentition] = { lower: toothCentres(lowerList) };
+    const spacing = dentition === 'primary' ? 1.0 : 0.94;
+    centres[dentition] = { lower: toothCentres(lowerList, spacing) };
     const upperList = (dentition === 'permanent' ? PERMANENT_TEETH : PRIMARY_TEETH)
       .filter((t) => t.arch === 'upper' && t.side === 'left')
       .sort((a, b) => a.index - b.index);
-    centres[dentition].upper = toothCentres(upperList);
+    centres[dentition].upper = toothCentres(upperList, spacing);
     if (dentition === 'permanent') {
       contacts.lower = contactProfile(lowerList);
       contacts.upper = contactProfile(upperList);
@@ -192,20 +206,33 @@ export function createOralScene(canvas, callbacks = {}) {
   lowerGum.userData.gum = 'lower';
   mouthRoot.add(upperGum, lowerGum);
 
-  // Soft-tissue lesions for the Gum health topic.
-  const gumLesions = {
-    gingivitis: createGumLesion('gingivitis'),
-    periodontitis: createGumLesion('periodontitis'),
-    canker: createGumLesion('canker'),
-  };
-  Object.values(gumLesions).forEach((m) => {
-    m.visible = false;
-    mouthRoot.add(m);
+  // Soft-tissue lesion painted onto the real gingival surface. The patch is
+  // rebuilt from the gum mesh vertices at the clicked point, so it wraps the
+  // ridge instead of floating in front of it from side views.
+  const gumLesionGeo = new THREE.BufferGeometry();
+  const gumLesionMat = new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
+    transparent: true,
+    roughness: 0.58,
+    metalness: 0,
+    clearcoat: 0.28,
+    clearcoatRoughness: 0.42,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
   });
-  const gumUp = new THREE.Vector3(0, 1, 0);
-  const gumNormal = new THREE.Vector3();
-  const gumRight = new THREE.Vector3();
-  const gumBasis = new THREE.Matrix4();
+  const gumLesion = new THREE.Mesh(gumLesionGeo, gumLesionMat);
+  gumLesion.visible = false;
+  gumLesion.raycast = () => {};
+  gumLesion.renderOrder = 7;
+  mouthRoot.add(gumLesion);
+  const gumTemp = new THREE.Color();
+  const gumWorldUp = new THREE.Vector3(0, 1, 0);
+  const gumPatchUp = new THREE.Vector3();
+  const gumPatchRight = new THREE.Vector3();
+  const gumPatchNormal = new THREE.Vector3();
+
   if (new URLSearchParams(location.search).get('gums') === '0') {
     upperGum.visible = false;
     lowerGum.visible = false;
@@ -376,9 +403,10 @@ export function createOralScene(canvas, callbacks = {}) {
       if (wisdomOn && def.arch === 'upper') visible = false;
       entry.group.visible = visible;
       entry.group.scale.set(visible ? scaleXZ : 1, visible ? scaleY : 1, visible ? scaleXZ : 1);
-      // An erupting permanent crown starts slightly lingual to the baby tooth
-      // it replaces, then settles into the arch as the root lengthens.
-      const inset = def.isPrimary ? 0 : rise * 1.1;
+      // Replacing teeth erupt slightly lingual to the baby tooth they replace.
+      // First and second molars have no predecessor, so they emerge directly
+      // in the arch instead of overlapping the primary molar in front.
+      const inset = def.isPrimary || def.type.includes('molar') ? 0 : rise * 1.1;
       entry.group.position.set(
         entry.base.x - entry.base.nx * inset,
         entry.base.y + apical * rise,
@@ -594,7 +622,19 @@ export function createOralScene(canvas, callbacks = {}) {
   }
 
   function defaultGumPoint() {
-    const point = new THREE.Vector3(mouthRoot.position.x, 1.57, 3.86);
+    upperGum.updateWorldMatrix(true, false);
+    const origin = new THREE.Vector3(mouthRoot.position.x - 0.38, 1.55, 5.4);
+    const dir = new THREE.Vector3(0, 0, -1);
+    const probe = new THREE.Raycaster(origin, dir);
+    const hit = probe.intersectObject(upperGum, false)[0];
+    if (hit && hit.face) {
+      const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize();
+      return {
+        gum: 'upper', arch: 'upper', point: hit.point.clone(), normal,
+        local: mouthRoot.worldToLocal(hit.point.clone()),
+      };
+    }
+    const point = new THREE.Vector3(mouthRoot.position.x - 0.38, 1.57, 3.86);
     return {
       gum: 'upper', arch: 'upper', point,
       normal: new THREE.Vector3(0, 0.04, 1).normalize(),
@@ -604,24 +644,161 @@ export function createOralScene(canvas, callbacks = {}) {
 
   function setGumMode(on) {
     gumMode = on;
-    if (!on) Object.values(gumLesions).forEach((m) => { m.visible = false; });
+    if (!on) gumLesion.visible = false;
   }
 
-  function showGumCondition(condition, point, normal) {
-    Object.values(gumLesions).forEach((m) => { m.visible = false; });
-    if (!point || condition === 'healthy' || !gumLesions[condition]) return;
-    const mesh = gumLesions[condition];
-    const p = mouthRoot.worldToLocal(point.clone());
-    gumNormal.copy(normal).normalize();
-    mesh.position.copy(p).addScaledVector(gumNormal, 0.020);
-    // Keep the lesion upright on the gum: Y follows the ridge, X runs along it.
-    const up = gumUp.clone().projectOnPlane(gumNormal);
+  function lesionColor(kind, e, u, v, grain) {
+    const cGumDark = 0x8c1c20;
+    const cGumMid = 0xb13836;
+    const cGumLight = 0xcf6a60;
+    const cPerioDark = 0x4c0a12;
+    const cPerioMid = 0x7a1620;
+    const cPerioRim = 0xb04b4b;
+    const cPus = 0xe0d39a;
+    const cUlcerCore = 0xfff2c9;
+    const cUlcerWhite = 0xfffaf0;
+    const cUlcerRed = 0xbe2d2d;
+    const cUlcerRim = 0x7d1618;
+    let alpha = 0;
+    if (kind === 'gingivitis') {
+      gumTemp.setHex(cGumDark)
+        .lerp(new THREE.Color(cGumMid), THREE.MathUtils.smoothstep(e, 0.0, 0.55))
+        .lerp(new THREE.Color(cGumLight), THREE.MathUtils.smoothstep(e, 0.55, 1.0));
+      const crease = Math.exp(-Math.pow((v + 0.7) / 0.28, 2))
+        * Math.exp(-Math.pow((e - 0.82) / 0.12, 2));
+      gumTemp.multiplyScalar(1 - 0.34 * crease);
+      alpha = (1 - THREE.MathUtils.smoothstep(e, 0.78, 1.02)) * 0.94;
+    } else if (kind === 'periodontitis') {
+      gumTemp.setHex(cPerioDark)
+        .lerp(new THREE.Color(cPerioMid), THREE.MathUtils.smoothstep(e, 0.0, 0.55))
+        .lerp(new THREE.Color(cPerioRim), THREE.MathUtils.smoothstep(e, 0.55, 1.0));
+      const pus = Math.exp(-Math.pow((u - 0.10) / 0.09, 2) - Math.pow((v - 0.16) / 0.07, 2));
+      gumTemp.lerp(new THREE.Color(cPus), Math.min(0.8, pus * 0.9));
+      alpha = (1 - THREE.MathUtils.smoothstep(e, 0.80, 1.02)) * 0.96;
+    } else {
+      if (e < 0.50) {
+        gumTemp.setHex(cUlcerCore).lerp(new THREE.Color(cUlcerWhite), 0.25 + 0.2 * grain);
+      } else if (e < 0.70) {
+        gumTemp.setHex(cUlcerWhite).lerp(new THREE.Color(cUlcerCore), 0.12);
+      } else if (e < 0.90) {
+        gumTemp.setHex(cUlcerWhite).lerp(new THREE.Color(cUlcerRed), THREE.MathUtils.smoothstep(e, 0.70, 0.90));
+      } else {
+        gumTemp.setHex(cUlcerRed).lerp(new THREE.Color(cUlcerRim), 0.35);
+      }
+      alpha = (1 - THREE.MathUtils.smoothstep(e, 0.82, 1.02)) * 0.97;
+    }
+    gumTemp.multiplyScalar(0.94 + 0.12 * grain);
+    return alpha;
+  }
+
+  const gumRay = new THREE.Raycaster();
+  const gumRayOrigin = new THREE.Vector3();
+  const gumRayDir = new THREE.Vector3();
+  const gumHitPoint = new THREE.Vector3();
+  const gumHitNormal = new THREE.Vector3();
+
+  function showGumCondition(condition, point, normal, arch) {
+    gumLesion.visible = false;
+    if (!point || condition === 'healthy') return;
+    const gum = arch === 'lower' ? lowerGum : upperGum;
+    if (!gum) return;
+    gum.updateWorldMatrix(true, false);
+
+    const centerWorld = point.clone();
+    const centerLocal = mouthRoot.worldToLocal(point.clone());
+    gumPatchNormal.copy(normal).normalize();
+    const up = gumWorldUp.clone().projectOnPlane(gumPatchNormal);
     if (up.lengthSq() < 1e-4) up.set(0, 0, 1);
     up.normalize();
-    gumRight.crossVectors(up, gumNormal).normalize();
-    gumBasis.makeBasis(gumRight, up, gumNormal);
-    mesh.quaternion.setFromRotationMatrix(gumBasis);
-    mesh.visible = true;
+    gumPatchUp.copy(up);
+    gumPatchRight.crossVectors(gumPatchUp, gumPatchNormal).normalize();
+
+    const cfg = condition === 'periodontitis'
+      ? { rx: 0.29, ry: 0.105 }
+      : condition === 'canker'
+        ? { rx: 0.145, ry: 0.09 }
+        : { rx: 0.27, ry: 0.095 };
+    const RINGS = 13;
+    const SEG = 44;
+    const positions = [];
+    const colors = [];
+    const normals = [];
+    for (let i = 0; i <= RINGS; i++) {
+      const rr = i / RINGS;
+      for (let j = 0; j <= SEG; j++) {
+        const a = (j / SEG) * Math.PI * 2;
+        const wob = 1 + 0.09 * Math.sin(a * 3 + 0.7) + 0.045 * Math.sin(a * 7 + 2.1)
+          + 0.02 * Math.sin(a * 11 + 0.4);
+        const e = rr * wob;
+        const u = Math.cos(a) * e * cfg.rx;
+        const v = Math.sin(a) * e * cfg.ry;
+        gumRayOrigin.copy(centerWorld)
+          .addScaledVector(gumPatchRight, u)
+          .addScaledVector(gumPatchUp, v)
+          .addScaledVector(gumPatchNormal, 0.3);
+        gumRayDir.copy(gumPatchNormal).multiplyScalar(-1);
+        gumRay.set(gumRayOrigin, gumRayDir);
+        gumRay.far = 0.7;
+        const hit = gumRay.intersectObject(gum, false)[0];
+        let px;
+        let py;
+        let pz;
+        let nx = gumPatchNormal.x;
+        let ny = gumPatchNormal.y;
+        let nz = gumPatchNormal.z;
+        if (hit) {
+          gumHitPoint.copy(hit.point);
+          const local = mouthRoot.worldToLocal(gumHitPoint);
+          if (hit.face) {
+            gumHitNormal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld).normalize();
+            nx = gumHitNormal.x;
+            ny = gumHitNormal.y;
+            nz = gumHitNormal.z;
+          }
+          let relief = 0;
+          if (condition === 'gingivitis') {
+            relief = 0.030 * Math.pow(1 - Math.min(1, e), 1.3);
+          } else if (condition === 'periodontitis') {
+            relief = -0.026 * Math.pow(1 - Math.min(1, e), 1.2)
+              + 0.014 * Math.exp(-Math.pow((e - 0.86) / 0.10, 2));
+          } else {
+            relief = -0.020 * Math.pow(1 - Math.min(1, e), 1.2)
+              + 0.010 * Math.exp(-Math.pow((e - 0.70) / 0.11, 2));
+          }
+          const off = Math.max(0.003, 0.018 + relief);
+          px = local.x + nx * off;
+          py = local.y + ny * off;
+          pz = local.z + nz * off;
+        } else {
+          px = centerLocal.x + gumPatchRight.x * u + gumPatchUp.x * v;
+          py = centerLocal.y + gumPatchRight.y * u + gumPatchUp.y * v;
+          pz = centerLocal.z + gumPatchRight.z * u + gumPatchUp.z * v;
+        }
+        positions.push(px, py, pz);
+        normals.push(nx, ny, nz);
+        const grain = fbm(i * 1.37 + a * 2.1 + 3.2);
+        let alpha = lesionColor(condition, e, u / cfg.rx, v / cfg.ry, grain);
+        if (!hit || e > 1.02) alpha = 0;
+        colors.push(gumTemp.r, gumTemp.g, gumTemp.b, Math.max(0, Math.min(1, alpha)));
+      }
+    }
+    const indices = [];
+    const stride = SEG + 1;
+    for (let i = 0; i < RINGS; i++) {
+      for (let j = 0; j < SEG; j++) {
+        const a = i * stride + j;
+        const b = a + 1;
+        const c = (i + 1) * stride + j + 1;
+        const d = (i + 1) * stride + j;
+        indices.push(a, b, c, a, c, d);
+      }
+    }
+    gumLesionGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    gumLesionGeo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    gumLesionGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+    gumLesionGeo.setIndex(indices);
+    gumLesionGeo.computeBoundingSphere();
+    gumLesion.visible = true;
   }
 
   let hiddenUpperState = null;
@@ -684,7 +861,7 @@ export function createOralScene(canvas, callbacks = {}) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    mouthRoot.position.x = w >= 1100 ? -1.15 : 0;
+    mouthRoot.position.x = w >= 1100 && !embedMode ? -1.15 : 0;
   }
   window.addEventListener('resize', resize);
   resize();
