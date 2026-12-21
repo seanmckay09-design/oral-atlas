@@ -284,24 +284,17 @@ export function createOralScene(canvas, callbacks = {}) {
       plaqueMeshes.push(plaque);
 
       const sites = lesionSites(def);
-      const whiteSpots = sites.map((site) => {
-        const spot = createWhiteSpot(def, site);
-        spot.visible = false;
-        group.add(spot);
-        return spot;
-      });
-      const cavities = sites.map((site) => {
-        const cavity = createCavity(def, site);
-        cavity.visible = false;
-        group.add(cavity);
-        return cavity;
-      });
 
       toothGroups.push({
         def, group, material, base: p,
         primary: def.isPrimary,
       });
-      byFdi[def.fdi] = { def, group, material, base: p, whiteSpots, cavities, lesionLabels: sites.map((x) => x.label) };
+      byFdi[def.fdi] = {
+        def, group, material, base: p,
+        lesionSites: sites,
+        lesionLabels: sites.map((x) => x.label),
+        lesionsReady: false,
+      };
       mouthRoot.add(group);
     }
   }
@@ -424,6 +417,23 @@ export function createOralScene(canvas, callbacks = {}) {
     if (callbacks.onAge) callbacks.onAge(age, counts);
   }
 
+  function ensureLesions(entry) {
+    if (!entry || entry.lesionsReady) return;
+    entry.lesionsReady = true;
+    entry.whiteSpots = entry.lesionSites.map((site) => {
+      const spot = createWhiteSpot(entry.def, site);
+      spot.visible = false;
+      entry.group.add(spot);
+      return spot;
+    });
+    entry.cavities = entry.lesionSites.map((site) => {
+      const cavity = createCavity(entry.def, site);
+      cavity.visible = false;
+      entry.group.add(cavity);
+      return cavity;
+    });
+  }
+
   function applyDecayVisuals() {
     plaqueMeshes.forEach((m) => { m.visible = decayOn; });
     Object.values(byFdi).forEach((e) => {
@@ -436,6 +446,7 @@ export function createOralScene(canvas, callbacks = {}) {
     if (!decayOn || !lesionFdi || decayStage === 0) return;
     const entry = byFdi[lesionFdi];
     if (!entry || !entry.group.visible) return;
+    ensureLesions(entry);
     const spot = entry.whiteSpots?.[decaySite];
     const cavity = entry.cavities?.[decaySite];
     if (decayStage === 1) {

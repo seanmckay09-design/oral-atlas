@@ -109,6 +109,7 @@ const scene = createOralScene(canvas, {
     if (label) label.textContent = 'No tooth selected';
     if (mode === 'explore') {
       renderOverview();
+setTimeout(() => document.getElementById('reveal')?.remove(), 3500);
       showInfoPanel();
     } else if (mode === 'decay') {
       panel.hidden = true;

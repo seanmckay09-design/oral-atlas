@@ -919,10 +919,10 @@ input[type="range"]::-moz-range-track { height: 4px; border-radius: 4px; backgro
   z-index: 300;
   background: #050707;
   pointer-events: none;
-  animation: reveal-out 2.7s ease .1s forwards;
+  animation: reveal-out 1.35s ease .05s forwards;
 }
 #scene {
-  animation: mouth-in 2.9s ease both;
+  animation: mouth-in 1.55s ease both;
 }
 @keyframes reveal-out {
   from { opacity: 1; }
