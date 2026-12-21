@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { OrbitControls } from '../vendor/OrbitControls.js?v=9';
-import { createTooth, archSample, toothCentres } from './geometry.js?v=9';
-import { buildGums } from './mouth.js?v=9';
-import { createPlaqueBand, createWhiteSpot, createCavity, lesionSites } from './lesions.js?v=9';
-import { PRIMARY_TEETH, PERMANENT_TEETH } from './data.js?v=9';
+import { OrbitControls } from '../vendor/OrbitControls.js?v=10';
+import { createTooth, archSample, toothCentres } from './geometry.js?v=10';
+import { buildGums } from './mouth.js?v=10';
+import { createPlaqueBand, createWhiteSpot, createCavity, lesionSites } from './lesions.js?v=10';
+import { PRIMARY_TEETH, PERMANENT_TEETH } from './data.js?v=10';
 
 const embedMode = new URLSearchParams(location.search).get('embed') === '1';
 

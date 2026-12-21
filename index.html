@@ -19,15 +19,15 @@
 <script>
   (() => {
     const p = new URLSearchParams(location.search);
-    if (p.get('v') !== '9') {
-      p.set('v', '9');
+    if (p.get('v') !== '10') {
+      p.set('v', '10');
       location.replace(location.pathname + '?' + p.toString());
     }
   })();
 </script>
-<link rel="stylesheet" href="./css/style.css?v=9" />
+<link rel="stylesheet" href="./css/style.css?v=10" />
 <script type="importmap">
-  { "imports": { "three": "./vendor/three.module.js?v=9" } }
+  { "imports": { "three": "./vendor/three.module.js?v=10" } }
 </script>
 
 </head>
@@ -43,7 +43,7 @@
     </svg>
     <div>
       <h1>Oral Atlas</h1>
-      <p>A 3D field guide to your teeth · v9</p>
+      <p>A 3D field guide to your teeth · v10</p>
     </div>
   </a>
 </header>
@@ -196,7 +196,7 @@
 
 <footer class="footnote">Dental cutaway · educational only. If something hurts, see a dentist. · <a href="./learn/">Guides</a></footer>
 
-<script src="./js/analytics.js?v=9"></script>
-<script type="module" src="./js/main.js?v=9"></script>
+<script src="./js/analytics.js?v=10"></script>
+<script type="module" src="./js/main.js?v=10"></script>
 </body>
 </html>

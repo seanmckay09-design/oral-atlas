@@ -1,6 +1,6 @@
-import { createOralScene } from './scene.js?v=9';
-import { TYPE_INFO, QUADRANT_LABEL, PERMANENT_TEETH, toothNumber } from './data.js?v=9';
-import { initAnatomy } from './anatomy.js?v=9';
+import { createOralScene } from './scene.js?v=10';
+import { TYPE_INFO, QUADRANT_LABEL, PERMANENT_TEETH, toothNumber } from './data.js?v=10';
+import { initAnatomy } from './anatomy.js?v=10';
 
 const EMBED = new URLSearchParams(location.search).get('embed') === '1';
 if (EMBED) document.body.classList.add('embed');
@@ -28,7 +28,7 @@ if (homeBtn) {
   homeBtn.addEventListener('click', (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
-    window.location.assign(window.location.pathname + '?v=9');
+    window.location.assign(window.location.pathname + '?v=10');
   });
 }
 

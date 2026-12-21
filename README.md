@@ -37,9 +37,9 @@ cd ~/workspace/oral-atlas
 python3 serve.py 4174
 ```
 
-Open <http://localhost:4174/?v=9>. `serve.py` sends no-store headers so the
+Open <http://localhost:4174/?v=10>. `serve.py` sends no-store headers so the
 browser never keeps an old build. The older `python3 -m http.server` also serves
-the files, but use the versioned `?v=9` URL after an update.
+the files, but use the versioned `?v=10` URL after an update.
 
 ## What is here
 

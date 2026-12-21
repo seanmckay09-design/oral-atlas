@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { archCurve, archSample, crownSectionAt } from './geometry.js?v=9';
+import { archCurve, archSample, crownSectionAt } from './geometry.js?v=10';
 
 const smoothstep = (x, a, b) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
